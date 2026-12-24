@@ -177,6 +177,10 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 .eq{font-size:18px;color:#C9C9C0;font-variant-numeric:tabular-nums}
 .eq b{color:#FAFAF7}
 .sug{margin-top:14px;font-size:14px;color:#C9C9C0}
+.rec{margin-top:14px;border-top:1px solid #2A2A28;padding-top:12px;color:#C9C9C0;font-size:14px}
+.rec summary{cursor:pointer;font-weight:700;color:#FAFAF7;min-height:32px}
+.rec .rows li{border-color:#2A2A28}
+.rec .rows b{color:#FAFAF7}
 .sug button{min-height:36px;margin-left:8px;padding:4px 12px;border-radius:8px;border:1px solid var(--hot);background:none;color:var(--hot);font-weight:700;cursor:pointer}
 </style>
 <section class="wrap sec simp" aria-labelledby="sx-h">
@@ -192,12 +196,13 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 <div class="x">×</div>
 <div class="tl"><span class="L">R</span><label class="q" for="sR">What if it fails?</label><div class="chips" data-k="R"></div><input type="number" id="sR" min="1" max="3" step="0.05"><span class="h">1.0 low · 1.7 critical</span></div>
 <div class="x">×</div>
-<div class="tl u"><span class="L">U</span><span class="q">Our rate</span><label class="h" for="sRate">Hourly rate ($)</label><input type="number" id="sRate" min="0" step="1"><label class="h" for="sHpp">Hours per story point</label><input type="number" id="sHpp" min="0" step="0.5"><span class="h">U = <b id="sUv" style="color:#F5A524">–</b> per story point</span></div>
+<div class="tl u"><span class="L">U</span><span class="q">Our rate</span><label class="h" for="sRate">Hourly rate ($)</label><input type="number" id="sRate" min="0" step="1"><label class="h" for="sHpp">Hours per story point</label><input type="number" id="sHpp" min="0" step="0.5"><span class="h">U = <b id="sUv" style="color:#F5A524">–</b> per story point · shared with the Detailed view</span></div>
 <div class="x">×</div>
 <div class="tl"><span class="L">V</span><label class="q" for="sV">How valuable to the client?</label><div class="chips" data-k="V"></div><input type="number" id="sV" min="1" max="3" step="0.05"><span class="h">1.0 routine · 3.0 game-changer</span></div>
 </div>
 <div class="res"><div class="price" id="sP">–</div><div class="eq" id="sEq"></div></div>
 <p class="sug" id="sSug"></p>
+<details class="rec" id="sRecBox"><summary>Why this differs from the Detailed view’s <b id="sDet">–</b></summary><ul class="rows" id="sRec"></ul></details>
 </div>
 </section>
 <style>
@@ -387,7 +392,7 @@ const lvlName=(k,v)=>((LEVELS_ALL[k]||[]).find(([l,x])=>Math.abs(x-v)<1e-9)||[""
 const SIN=[["T","sT"],["N","sN"],["R","sR"],["rate","sRate"],["hpp","sHpp"],["V","sV"]];
 const LEVELS_ALL={T:[["Simple",1.0],["Moderate",1.4],["Hard",1.9],["Very hard",2.5]],N:[["Low",1.0],["Some",1.3],["High",1.6],["Very high",2.0]],R:[["Low",1.0],["Medium",1.2],["High",1.45],["Critical",1.7]],V:[["Routine",1.0],["Useful",1.5],["Important",2.0],["Core",2.5],["Game-changer",3.0]]};
 const LEVELS={V:[["Routine",1.0],["Useful",1.5],["Important",2.0],["Core",2.5],["Game-changer",3.0]],T:[["Simple",1.0],["Moderate",1.4],["Hard",1.9],["Very hard",2.5]],N:[["Low",1.0],["Some",1.3],["High",1.6],["Very high",2.0]],R:[["Low",1.0],["Medium",1.2],["High",1.45],["Critical",1.7]]};
-let st = {name:"",source:"",features:[],ms:[],assume:[],qs:[],A:{...DEF},ov:OV0(),simple:{...SDEF,chk:ck0(),ev:ev0()},mode:"simple"};
+let st = {rateShared:1,name:"",source:"",features:[],ms:[],assume:[],qs:[],A:{...DEF},ov:OV0(),simple:{...SDEF,chk:ck0(),ev:ev0()},mode:"simple"};
 let hist = [], openId = null;
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -421,6 +426,7 @@ function calc(){
 }
 
 function render(){
+  st.simple.rate=st.A.rate; st.simple.hpp=st.A.hpp;
   document.querySelector(".hero").classList.add("ready");
   const c=calc(), A=st.A;
   $("projname").textContent = st.name || "Untitled project";
@@ -509,6 +515,18 @@ function renderSimple(){
     $("sSug").innerHTML=`The AI’s reading of this BRD: T ${f2(sug.T)} · N ${f2(sug.N)} · R ${f2(sug.R)}${sug.V?` · V ${f2(sug.V)}`:""}<button type="button" id="sUse">Use these</button>`;
     $("sUse").onclick=()=>{Object.assign(st.simple,sug); render();};
   } else $("sSug").textContent="";
+  if(sp){
+    const c=calc(), A=st.A, U=A.rate*A.hpp, simpleP=sp*m;
+    const noV=c.rows.reduce((a,r)=>a+r.rau*U,0);
+    const sgn=v=>(v<0?"−":"+")+usd(Math.abs(v));
+    $("sDet").textContent=usd(c.fixed);
+    $("sRec").innerHTML=[["Simple price (your levels on every feature)",usd(simpleP)],
+      ["Per-feature T, N, R scores instead of your levels",sgn(noV-simpleP)],
+      [A.vOn?"Value multiplier V (Detailed, per feature)":"Value multiplier V (off in Detailed)",sgn(c.sumF-noV)],
+      [`Management and quality (${A.gov}%)`,sgn(c.gov)],["AI compute",sgn(c.comp)],["Rounding to the nearest $1,000",sgn(c.fixed-c.diff)],
+      ["Detailed fixed price",usd(c.fixed)]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("");
+    $("sRecBox").hidden=false;
+  } else $("sRecBox").hidden=true;
   $("sBody").innerHTML=[...st.features].sort((a,b)=>b.s-a.s).map(f=>`<tr><td>${esc(f.id)}</td><td><span class="fname">${esc(f.name)}</span>${f.ref?`<div class="ref">${esc(f.ref)}</div>`:""}</td><td><span class="tag">${esc(f.ms)}</span></td><td class="n"><select aria-label="Story points for ${esc(f.name)}" data-sid="${esc(f.id)}" style="width:80px;min-height:40px;padding:4px 8px">${FIB.map(x=>`<option${x===f.s?" selected":""}>${x}</option>`).join("")}</select></td><td class="n"><b>${usd(f.s*m)}</b></td></tr>`).join("")||`<tr><td colspan="5" class="muted">No features yet.</td></tr>`;
 }
 function setMode(m){
@@ -519,7 +537,7 @@ function setMode(m){
 }
 
 function save(){ try{ localStorage.setItem("brdsim.v1", JSON.stringify({st})); }catch(e){} }
-function load(){ try{ const d=JSON.parse(localStorage.getItem("brdsim.v1")); if(d&&d.st&&d.st.features){ st={...st,...d.st,A:(({U,...x})=>({...DEF,...x}))(d.st.A||{}),ov:{...OV0(),...(d.st.ov||{})},simple:(({U,...x})=>({...SDEF,chk:ck0(),ev:ev0(),...x}))(d.st.simple||{}),mode:d.st.mode||"simple"}; (d.inputs||[]).forEach(([i,v])=>{const x=parseFloat(v); if(i in DEF&&Number.isFinite(x)) st.A[i]=x;}); return true; } }catch(e){} return false; }
+function load(){ try{ const d=JSON.parse(localStorage.getItem("brdsim.v1")); if(d&&d.st&&d.st.features){ st={...st,...d.st,A:(({U,...x})=>({...DEF,...x}))(d.st.A||{}),ov:{...OV0(),...(d.st.ov||{})},simple:(({U,...x})=>({...SDEF,chk:ck0(),ev:ev0(),...x}))(d.st.simple||{}),mode:d.st.mode||"simple"}; if(!d.st.rateShared&&d.st.simple&&d.st.simple.rate!=null){st.A.rate=+d.st.simple.rate||st.A.rate; st.A.hpp=+d.st.simple.hpp||st.A.hpp;} st.rateShared=1; (d.inputs||[]).forEach(([i,v])=>{const x=parseFloat(v); if(i in DEF&&Number.isFinite(x)) st.A[i]=x;}); return true; } }catch(e){} return false; }
 function snapshot(){ hist.push(JSON.stringify(st.features)); if(hist.length>50) hist.shift(); }
 
 function loadChess(){}
@@ -702,7 +720,7 @@ $("ck").addEventListener("change",e=>{const el=e.target; if(el.type!=="checkbox"
 $("ck").addEventListener("input",e=>{const el=e.target; if(el.type!=="text") return; st.simple.ev[el.dataset.k][+el.dataset.i]=el.value; save();});
 $("ck").addEventListener("click",e=>{const b=e.target.closest("button[data-use]"); if(b){const k=b.dataset.use; st.simple[k]=CMAP[k][st.simple.chk[k].filter(Boolean).length]; render();}});
 document.querySelector(".simp").addEventListener("click",e=>{const b=e.target.closest(".chips button"); if(b){st.simple[b.dataset.k]=+b.dataset.v; render();}});
-SIN.forEach(([k,id])=>$(id).addEventListener("input",()=>{const v=parseFloat($(id).value); if(Number.isFinite(v)&&v>=0){st.simple[k]=v; renderSimple(); save();}}));
+SIN.forEach(([k,id])=>$(id).addEventListener("input",()=>{const v=parseFloat($(id).value); if(Number.isFinite(v)&&v>=0){ if(k==="rate"||k==="hpp"){st.A[k]=v; $("p-"+k).value=v; render();} else {st.simple[k]=v; renderSimple(); save();} }}));
 $("sBody").addEventListener("change",e=>{const id=e.target.dataset.sid; const f=st.features.find(x=>x.id===id); if(f){snapshot(); f.s=+e.target.value; render();}});
 $("sCopy").addEventListener("click",async()=>{const S=st.simple,m=S.T*S.N*S.R*S.rate*S.hpp*S.V;const t=[["ID","Feature","Milestone","Story points","Price"].join("\t"),...st.features.map(f=>[f.id,f.name,f.ms,f.s,Math.round(f.s*m)].join("\t")),"",["Total","","",st.features.reduce((a,f)=>a+f.s,0),Math.round(st.features.reduce((a,f)=>a+f.s,0)*m)].join("\t"),`T ${S.T} × N ${S.N} × R ${S.R} × U (${S.hpp} h × $${S.rate}) × V ${S.V}`,"",...Object.keys(CQ).flatMap(k=>CQ[k].map((q,i)=>S.chk&&S.chk[k][i]?`${k}\t${q}\t${S.ev[k][i]||""}`:null).filter(Boolean))].join("\n");try{await navigator.clipboard.writeText(t);setStatus("Table copied. Paste it into a spreadsheet.");}catch(e){setStatus("Copy was blocked by the browser.",true);}});
 $("tab-simple").addEventListener("click",()=>setMode("simple"));
