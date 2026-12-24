@@ -45,7 +45,7 @@ async function callOpenAICompatible(prompt) {
   const model = process.env.LLM_MODEL;
   if (!model) throw { status: 500, code: "not_configured", message: "LLM_MODEL is not set" };
   const send = async (jsonMode) => {
-    const body = { model, max_tokens: 16000, temperature: 0.2, messages: [{ role: "user", content: prompt }] };
+    const body = { model, max_tokens: 16000, temperature: 0, messages: [{ role: "user", content: prompt }] };
     if (jsonMode) body.response_format = { type: "json_object" };
     return fetch(base + "/chat/completions", {
       method: "POST",
@@ -68,7 +68,7 @@ async function callAnthropic(prompt) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5", max_tokens: 16000, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5", max_tokens: 16000, temperature: 0, messages: [{ role: "user", content: prompt }] }),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw { status: r.status, code: r.status === 429 || r.status === 529 ? "rate_limited" : "error", message: d?.error?.message || "Anthropic API error" };

@@ -57,6 +57,14 @@ input[type=text],input[type=password],input[type=number],select{width:100%;paddi
 .btn:disabled{opacity:.5;cursor:default}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .status{margin-top:12px;font-size:14px;min-height:22px}
+.saved{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.saved h3{font-size:17px}
+.svl{list-style:none;margin:12px 0 0;padding:0}
+.svl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.svl li .nm{font-weight:700;flex:1 1 220px}
+.svl li .mt{color:var(--mut)}
+.svl li button{min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--pan);font-weight:700;cursor:pointer}
+.svl li button.del{color:var(--bad)}
 .status.err{color:var(--bad)}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px;display:none}
 .bar i{display:block;height:100%;width:30%;background:var(--hot);animation:slide 1.4s ease-in-out infinite}
@@ -114,6 +122,17 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 </div>
 <div class="bar" id="bar"><i></i></div>
 <p class="status" id="status" role="status"></p>
+<div class="saved">
+<h3>Saved estimates</h3>
+<p class="muted small" style="margin:2px 0 10px">Save a run to reopen it exactly later: same features, scores, parameters and checklist, without asking the AI again. Saved estimates stay in this browser; use an estimate file to share one with a colleague.</p>
+<div class="btns" style="margin-top:0">
+<button class="btn" id="svSave">Save this estimate</button>
+<button class="btn" id="svDown">Download estimate file</button>
+<button class="btn" id="svOpen">Open estimate file</button>
+</div>
+<input type="file" id="svFile" accept=".json,application/json" hidden>
+<ul class="svl" id="svList"></ul>
+</div>
 </section>
 
 <section class="card hero det" aria-labelledby="out-h">
@@ -713,6 +732,64 @@ $("csv").addEventListener("click",async()=>{
   const d=await dl; if(!d) return;
   try{ await d.save({filename:(st.name||"project").replace(/[^\w -]+/g,"").trim()+" pricing.csv",data:new Blob([csv()],{type:"text/csv"})}); }catch(e){ setStatus("The download didn’t go through. Use “Copy table” instead.",true); }
 });
+
+
+// ---- saved estimates ----
+const SVKEY="brdsim.saved";
+const svRead=()=>{try{const a=JSON.parse(localStorage.getItem(SVKEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}};
+const svWrite=a=>{try{localStorage.setItem(SVKEY,JSON.stringify(a));return true;}catch(e){return false;}};
+function snapNow(){
+  const c=calc(), S=st.simple, sp=st.features.reduce((a,f)=>a+f.s,0);
+  return {kind:"brd-pricing-estimate",v:1,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),savedAt:new Date().toISOString(),
+    name:st.name||"Untitled project",fixed:c.fixed,simple:Math.round(sp*S.T*S.N*S.R*st.A.rate*st.A.hpp*S.V),
+    st:JSON.parse(JSON.stringify({name:st.name,source:st.source,features:st.features,ms:st.ms,assume:st.assume,qs:st.qs,A:st.A,ov:st.ov,simple:st.simple,mode:st.mode}))};
+}
+function openSnap(sn){
+  const d=sn&&sn.st;
+  if(!d||!Array.isArray(d.features)||!d.features.length) throw new Error("not an estimate");
+  const c=clean({features:d.features,milestones:d.ms,assumptions:d.assume,questions:d.qs});
+  const num=(src,def,lo,hi)=>{const o={...def};Object.keys(def).forEach(k=>{const v=src&&+src[k];if(src&&src[k]!=null&&Number.isFinite(v))o[k]=lo==null?v:cl(v,lo,hi);});return o;};
+  if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+  snapshot();
+  st.features=c.features; st.ms=c.ms; st.assume=c.assume; st.qs=c.qs;
+  st.name=String(d.name||"").slice(0,80); st.source=String(d.source||"").slice(0,300);
+  st.A=num(d.A,DEF);
+  const o=d.ov||{}; st.ov={t:[0,1,2,3,4].map(i=>cl(Math.round(+((o.t||[])[i])||0),0,5)),n:[0,1,2,3,4].map(i=>cl(Math.round(+((o.n||[])[i])||0),0,5)),crit:cl(Math.round(+o.crit||0),0,5),nov:cl(Math.round(+o.nov||0),0,5),imp:cl(Math.round(+o.imp||0),0,5)};
+  const ds=d.simple||{}, sm=num(ds,{T:SDEF.T,N:SDEF.N,R:SDEF.R,V:SDEF.V});
+  const chk=ck0(), ev=ev0();
+  Object.keys(CQ).forEach(k=>CQ[k].forEach((q,i)=>{chk[k][i]=!!(ds.chk&&ds.chk[k]&&ds.chk[k][i]); ev[k][i]=String((ds.ev&&ds.ev[k]&&ds.ev[k][i])||"").slice(0,200);}));
+  st.simple={...st.simple,...sm,chk,ev};
+  $("pname").value=st.name; openId=null; syncForm(); render();
+  setMode(d.mode==="detailed"?"detailed":"simple");
+  setStatus(`Opened “${st.name||"Untitled project"}”, saved ${new Date(sn.savedAt).toLocaleString()}.`);
+}
+function svRender(){
+  const a=svRead();
+  $("svList").innerHTML=a.map(x=>`<li><span class="nm">${esc(x.name)}</span><span class="mt">${esc(new Date(x.savedAt).toLocaleString())} · Detailed ${usd(x.fixed||0)} · Simple ${usd(x.simple||0)}</span><button type="button" data-open="${esc(x.id)}">Open</button><button type="button" class="del" data-del="${esc(x.id)}">Delete</button></li>`).join("")||`<li class="mt">No saved estimates yet.</li>`;
+}
+$("svSave").addEventListener("click",()=>{
+  if(!st.features.length){setStatus("Nothing to save yet: estimate a BRD first.",true);return;}
+  const a=svRead(); a.unshift(snapNow()); if(a.length>50)a.length=50;
+  if(svWrite(a)){svRender(); setStatus(`Saved “${st.name||"Untitled project"}”.`);} else setStatus("This browser couldn’t save it. Use “Download estimate file” instead.",true);
+});
+$("svList").addEventListener("click",e=>{
+  const o=e.target.closest("[data-open]"), d=e.target.closest("[data-del]");
+  if(o){const x=svRead().find(y=>y.id===o.dataset.open); try{openSnap(x);}catch(err){setStatus("That saved estimate couldn’t be opened.",true);}}
+  if(d){const b=d.dataset.del; if(d.dataset.sure){svWrite(svRead().filter(y=>y.id!==b)); svRender(); setStatus("Saved estimate deleted.");} else {d.dataset.sure="1"; d.textContent="Click again to delete";}}
+});
+$("svDown").addEventListener("click",async()=>{
+  if(!st.features.length){setStatus("Nothing to download yet: estimate a BRD first.",true);return;}
+  const dd=await dl; if(!dd){setStatus("Downloads aren’t available here.",true);return;}
+  const sn=snapNow(), fn=((st.name||"project").replace(/[^\w -]+/g,"").trim()||"project")+" estimate "+new Date().toISOString().slice(0,10)+".json";
+  try{await dd.save({filename:fn,data:new Blob([JSON.stringify(sn,null,1)],{type:"application/json"})}); setStatus("Estimate file downloaded. Anyone can open it with “Open estimate file”.");}catch(e){setStatus("The download didn’t go through.",true);}
+});
+$("svOpen").addEventListener("click",()=>$("svFile").click());
+$("svFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{ const sn=JSON.parse(await f.text()); if(sn.kind!=="brd-pricing-estimate") throw 0; openSnap(sn); }
+  catch(err){ setStatus("That file isn’t an estimate file from this simulator.",true); }
+});
+svRender();
 
 // ---- start ----
 document.querySelectorAll(".chips").forEach(c=>{const k=c.dataset.k; c.innerHTML=LEVELS[k].map(([l,v])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="false">${l} ${v.toFixed(2)}</button>`).join("");});
