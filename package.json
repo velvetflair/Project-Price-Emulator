@@ -1,0 +1,6 @@
+{
+  "name": "brd-pricing-simulator",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}
