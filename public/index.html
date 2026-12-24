@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BRD pricing simulator</title>
-<meta name="description" content="A pricing simulator for software projects. Upload or paste a business requirements document (Word, Excel, PDF or text) and Claude breaks it into features, scores each one for size, technical difficulty, red tape and risk, and the page prices it with the S × T × N × R × U formula. It shows a fixed price, delivery weeks, cost floor, value and pay-for-results options, and milestone payments, with every score editable.">
+<meta name="description" content="A pricing simulator for software projects. Upload or paste a business requirements document (Word, Excel, PDF or text) and the AI breaks it into features, scores each one for size, technical difficulty, red tape and risk, and the page prices it with the S × T × N × R × U formula. It shows a fixed price, delivery weeks, cost floor, value and pay-for-results options, and milestone payments, with every score editable.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
 <style>
@@ -33,7 +33,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <header class="top">
 <div class="wrap">
 <h1>BRD pricing simulator</h1>
-<p>Drop in a business requirements document. Claude breaks it into features and scores each one; this page prices them with our formula. Every score can be changed, and the price follows.</p>
+<p>Drop in a business requirements document. the AI breaks it into features and scores each one; this page prices them with our formula. Every score can be changed, and the price follows.</p>
 <div class="formula" aria-label="Feature price equals S times T times N times R times U"><b>S</b><i>×</i><b>T</b><i>×</i><b>N</b><i>×</i><b>R</b><i>×</i><b class="u">U</b></div>
 </div>
 </header>
@@ -100,7 +100,7 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 <label class="f" for="acode">Team access code</label>
 <input type="password" id="acode" autocomplete="off" placeholder="Ask your admin if you don’t have it">
 <div class="btns">
-<button class="btn main" id="go">Estimate with Claude</button>
+<button class="btn main" id="go">Estimate with AI</button>
 
 </div>
 <div class="bar" id="bar"><i></i></div>
@@ -167,9 +167,9 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 <section class="wrap sec simp" aria-labelledby="sx-h">
 <div class="fx">
 <h2 id="sx-h">Price = S × T × N × R × U × V</h2>
-<p>Claude counts the size (S) from the BRD. You set the other five for the whole project: pick a level or type a number. U is our hourly rate × the hours one story point takes. V adds for value to the client; leave it at 1.0 to price on difficulty alone.</p>
+<p>The AI counts the size (S) from the BRD. You set the other five for the whole project: pick a level or type a number. U is our hourly rate × the hours one story point takes. V adds for value to the client; leave it at 1.0 to price on difficulty alone.</p>
 <div class="tiles">
-<div class="tl"><span class="L">S</span><span class="q">Size</span><span class="val" id="sS">–</span><span class="h">Story points Claude counted across <span id="sF">0</span> features</span></div>
+<div class="tl"><span class="L">S</span><span class="q">Size</span><span class="val" id="sS">–</span><span class="h">Story points the AI counted across <span id="sF">0</span> features</span></div>
 <div class="x">×</div>
 <div class="tl"><span class="L">T</span><label class="q" for="sT">How hard to build?</label><div class="chips" data-k="T"></div><input type="number" id="sT" min="1" max="3" step="0.05"><span class="h">1.0 simple · 2.5 very hard</span></div>
 <div class="x">×</div>
@@ -206,13 +206,13 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 </section>
 <section class="wrap sec simp" aria-labelledby="sl-h">
 <h2 id="sl-h" style="font-size:clamp(22px,3vw,28px)">What each feature costs</h2>
-<p class="lead">Each feature gets its story points × the same T, N, R, U and V. Change a feature’s points if Claude got its size wrong.</p>
+<p class="lead">Each feature gets its story points × the same T, N, R, U and V. Change a feature’s points if the AI got its size wrong.</p>
 <div class="tools"><button class="btn" id="sCopy">Copy table</button></div>
 <div class="scroll"><table><thead><tr><th>ID</th><th>Feature</th><th>Milestone</th><th class="n">Story points</th><th class="n">Price</th></tr></thead><tbody id="sBody"></tbody></table></div>
 </section>
 <section class="wrap sec det" aria-labelledby="p-h">
 <h2 id="p-h">2. Project parameters</h2>
-<p class="lead">Set everything for this project in one go, then press “Apply to all features”. Project-wide scores replace the per-feature score for that factor on every feature; leave a factor on “Per feature” to keep Claude’s scores.</p>
+<p class="lead">Set everything for this project in one go, then press “Apply to all features”. Project-wide scores replace the per-feature score for that factor on every feature; leave a factor on “Per feature” to keep the AI’s scores.</p>
 <div class="card">
 <div class="pg" id="pform"></div>
 <div class="pbar">
@@ -323,7 +323,7 @@ tr.feat.open td{background:var(--soft)}
 <div class="card"><h3>Payment milestones</h3><div id="mslist"></div></div>
 </div>
 <div class="two" style="margin-top:16px">
-<div class="card"><h3>What Claude assumed</h3><ul class="list" id="assume"></ul></div>
+<div class="card"><h3>What the AI assumed</h3><ul class="list" id="assume"></ul></div>
 <div class="card"><h3>Questions to ask the client</h3><ul class="list" id="qs"></ul></div>
 </div>
 </section>
@@ -335,7 +335,7 @@ details.card summary{cursor:pointer;font-weight:800;font-size:18px;min-height:32
 .ag label{font-size:13px;font-weight:700;display:block;margin-bottom:4px}
 footer{margin:32px auto 48px;font-size:13px;color:var(--mut)}
 </style>
-<footer class="wrap">Claude’s scores are a first draft: review them with the delivery lead before quoting. Your BRD text is sent to Claude (Anthropic’s API) only when you press “Estimate with Claude”.</footer>
+<footer class="wrap">AI scores are a first draft: review them with the delivery lead before quoting. Your BRD text is sent to the AI model your team configured only when you press “Estimate with AI”.</footer>
 
 <script>
 {
@@ -489,7 +489,7 @@ function renderSimple(){
   if(sp){
     const A0={...DEF}, rows=st.features.map(f=>({f,...calcF(f,A0)})), w=k=>rows.reduce((a,r)=>a+r[k]*r.f.s,0)/sp;
     const sug={T:+w("T").toFixed(2),N:+w("N").toFixed(2),R:+w("R").toFixed(2)}; const hasImp=st.features.some(f=>(f.imp||1)>1); if(hasImp) sug.V=+(st.features.reduce((a,f)=>a+(1+DEF.vk*((f.imp||1)-1))*f.s,0)/sp).toFixed(2);
-    $("sSug").innerHTML=`Claude’s reading of this BRD: T ${f2(sug.T)} · N ${f2(sug.N)} · R ${f2(sug.R)}${sug.V?` · V ${f2(sug.V)}`:""}<button type="button" id="sUse">Use these</button>`;
+    $("sSug").innerHTML=`The AI’s reading of this BRD: T ${f2(sug.T)} · N ${f2(sug.N)} · R ${f2(sug.R)}${sug.V?` · V ${f2(sug.V)}`:""}<button type="button" id="sUse">Use these</button>`;
     $("sUse").onclick=()=>{Object.assign(st.simple,sug); render();};
   } else $("sSug").textContent="";
   $("sBody").innerHTML=[...st.features].sort((a,b)=>b.s-a.s).map(f=>`<tr><td>${esc(f.id)}</td><td><span class="fname">${esc(f.name)}</span>${f.ref?`<div class="ref">${esc(f.ref)}</div>`:""}</td><td><span class="tag">${esc(f.ms)}</span></td><td class="n"><select aria-label="Story points for ${esc(f.name)}" data-sid="${esc(f.id)}" style="width:80px;min-height:40px;padding:4px 8px">${FIB.map(x=>`<option${x===f.s?" selected":""}>${x}</option>`).join("")}</select></td><td class="n"><b>${usd(f.s*m)}</b></td></tr>`).join("")||`<tr><td colspan="5" class="muted">No features yet.</td></tr>`;
@@ -541,7 +541,7 @@ async function takeFile(file){
     const text=await readFile(file);
     $("brd").value=text.trim();
     if(!$("pname").value) $("pname").value=file.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ");
-    setStatus(`Read ${file.name}: ${text.trim().split(/\s+/).length.toLocaleString("en-US")} words. Press “Estimate with Claude”.`);
+    setStatus(`Read ${file.name}: ${text.trim().split(/\s+/).length.toLocaleString("en-US")} words. Press “Estimate with AI”.`);
   }catch(e){ setStatus("Couldn’t read that file. Try saving it as .docx or pasting the text.",true); }
 }
 function setStatus(t,err){ $("status").textContent=t; $("status").classList.toggle("err",!!err); }
@@ -577,7 +577,7 @@ async function estimate(){
   if(!sample){ setStatus("Claude isn’t available in this view. Open the page on claude.ai to estimate a new BRD.",true); return; }
   const MAX=90000, body=text.length>MAX?text.slice(0,MAX):text;
   busy=true; $("go").disabled=true; $("bar").style.display="block";
-  setStatus("Claude is reading the BRD and scoring features. This usually takes one to three minutes.");
+  setStatus("The AI is reading the BRD and scoring features. This usually takes one to three minutes.");
   try{
     const d=await sample.json(body);
     const c=clean(d||{});
@@ -585,16 +585,16 @@ async function estimate(){
     snapshot();
     st.features=c.features; st.ms=c.ms; st.assume=c.assume; st.qs=c.qs; st.A.dep=c.dep; syncForm();
     st.name=$("pname").value.trim()||c.name; if(!$("pname").value.trim()) $("pname").value=c.name;
-    st.source=`Scored by Claude from the BRD on ${new Date().toLocaleDateString()}${text.length>MAX?" (first 90,000 characters only)":""}. Review the scores before quoting.`;
+    st.source=`Scored by AI from the BRD on ${new Date().toLocaleDateString()}${text.length>MAX?" (first 90,000 characters only)":""}. Review the scores before quoting.`;
     openId=null; render();
     setStatus(`Done: ${c.features.length} features scored. Click any feature to adjust it.`);
     document.getElementById("f-h").scrollIntoView({behavior:"smooth"});
   }catch(e){
     if(e&&e.code==="bad_code") setStatus("That access code isn’t right. Ask your admin for the team code.",true);
-    else if(e&&e.code==="not_configured") setStatus("The estimate service isn’t set up yet: the site needs an Anthropic API key.",true);
-    else if(e&&e.code==="not_granted") setStatus("Claude wasn’t allowed to run.",true);
-    else if(e&&e.code==="rate_limited") setStatus("Claude is busy right now. Wait a minute and try again.",true);
-    else setStatus("Claude’s answer couldn’t be read. Try again, or shorten the BRD to its requirements sections.",true);
+    else if(e&&e.code==="not_configured") setStatus("The estimate service isn’t set up yet: the site needs an API key and model (see README).",true);
+    else if(e&&e.code==="not_granted") setStatus("The AI service refused the request.",true);
+    else if(e&&e.code==="rate_limited") setStatus("The AI service is busy right now. Wait a minute and try again.",true);
+    else setStatus("The AI’s answer couldn’t be read. Try again, or shorten the BRD to its requirements sections.",true);
   }finally{ busy=false; $("go").disabled=false; $("bar").style.display="none"; }
 }
 

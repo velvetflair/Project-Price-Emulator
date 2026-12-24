@@ -1,6 +1,11 @@
-// Vercel serverless function: scores a BRD with Claude.
-// Needs the ANTHROPIC_API_KEY environment variable. ACCESS_CODE is optional but recommended,
-// because anyone with the site link could otherwise spend your API credit.
+// Vercel serverless function: sends a BRD to an AI model and returns feature scores as JSON.
+//
+// Works with OpenRouter (default) or any OpenAI-compatible API, or with Anthropic directly.
+//   LLM_API_KEY   your OpenRouter key (or another OpenAI-compatible provider's key)        required*
+//   LLM_MODEL     the model's slug, e.g. as shown on openrouter.ai/models                  required*
+//   LLM_BASE_URL  optional, default https://openrouter.ai/api/v1
+//   ACCESS_CODE   optional but strongly recommended: a team password checked on every request
+// *Or set ANTHROPIC_API_KEY (and optionally ANTHROPIC_MODEL) to call Anthropic directly instead.
 const PROMPT = brd => `You are a senior software estimator. Break the business requirements document (BRD) below into deliverable features and score each one with this rubric. Do NOT estimate hours or prices; only scores.
 
 RULES
@@ -35,10 +40,45 @@ ${brd}
 
 const MAX_CHARS = 90000;
 
+async function callOpenAICompatible(prompt) {
+  const base = (process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "");
+  const model = process.env.LLM_MODEL;
+  if (!model) throw { status: 500, code: "not_configured", message: "LLM_MODEL is not set" };
+  const send = async (jsonMode) => {
+    const body = { model, max_tokens: 16000, temperature: 0.2, messages: [{ role: "user", content: prompt }] };
+    if (jsonMode) body.response_format = { type: "json_object" };
+    return fetch(base + "/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.LLM_API_KEY,
+        "Content-Type": "application/json",
+        "X-Title": "BRD pricing simulator",
+      },
+      body: JSON.stringify(body),
+    });
+  };
+  let r = await send(true);
+  if (r.status === 400) r = await send(false); // some models don't support JSON mode
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw { status: r.status, code: r.status === 429 ? "rate_limited" : "error", message: d?.error?.message || "Model API error" };
+  return d?.choices?.[0]?.message?.content || "";
+}
+
+async function callAnthropic(prompt) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5", max_tokens: 16000, messages: [{ role: "user", content: prompt }] }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw { status: r.status, code: r.status === 429 || r.status === 529 ? "rate_limited" : "error", message: d?.error?.message || "Anthropic API error" };
+  return (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST", code: "method" });
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return res.status(500).json({ error: "ANTHROPIC_API_KEY is not set", code: "not_configured" });
+  const useOpenAI = !!process.env.LLM_API_KEY, useAnthropic = !!process.env.ANTHROPIC_API_KEY;
+  if (!useOpenAI && !useAnthropic) return res.status(500).json({ error: "No model API key is set", code: "not_configured" });
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   if (process.env.ACCESS_CODE && body.code !== process.env.ACCESS_CODE)
     return res.status(401).json({ error: "Wrong access code", code: "bad_code" });
@@ -46,25 +86,12 @@ export default async function handler(req, res) {
   if (brd.split(/\s+/).length < 40) return res.status(400).json({ error: "BRD too short", code: "too_short" });
 
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-        max_tokens: 16000,
-        messages: [{ role: "user", content: PROMPT(brd) }],
-      }),
-    });
-    const d = await r.json();
-    if (!r.ok) {
-      const code = r.status === 429 || r.status === 529 ? "rate_limited" : "error";
-      return res.status(r.status).json({ error: d?.error?.message || "Anthropic API error", code });
-    }
-    const text = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    const text = useOpenAI ? await callOpenAICompatible(PROMPT(brd)) : await callAnthropic(PROMPT(brd));
     const a = text.indexOf("{"), b = text.lastIndexOf("}");
     if (a < 0 || b < a) return res.status(502).json({ error: "No JSON in the answer", code: "bad_answer" });
     return res.status(200).json({ result: JSON.parse(text.slice(a, b + 1)) });
   } catch (e) {
-    return res.status(502).json({ error: String(e && e.message || e), code: "error" });
+    if (e && e.code) return res.status(e.status || 502).json({ error: e.message, code: e.code });
+    return res.status(502).json({ error: String((e && e.message) || e), code: "error" });
   }
 }
