@@ -50,7 +50,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .drop strong{display:block;font-size:17px}
 textarea{width:100%;min-height:150px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;resize:vertical}
 label.f{display:block;font-weight:700;font-size:14px;margin-top:12px}
-input[type=text],input[type=number],select{width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+input[type=text],input[type=password],input[type=number],select{width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--pan);font-weight:700;cursor:pointer}
 .btn.main{background:var(--hot);border-color:var(--hot);color:#0A0A0A}
@@ -68,6 +68,8 @@ input[type=text],input[type=number],select{width:100%;padding:10px 12px;min-heig
 @media(max-width:860px){.htop{grid-template-columns:minmax(0,1fr)}.htop .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.htop .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hero .lab{color:#C9C9C0;font-size:14px}
+.price.empty{font-size:36px;color:#C9C9C0;letter-spacing:-.01em}
+.hero.none .split,.hero.none .legend{display:none}
 .price{font-size:64px;font-weight:800;letter-spacing:-.03em;color:var(--hot);line-height:1}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -422,10 +424,10 @@ function render(){
   document.querySelector(".hero").classList.add("ready");
   const c=calc(), A=st.A;
   $("projname").textContent = st.name || "Untitled project";
-  $("fixed").textContent = st.features.length ? usd(c.fixed) : "–";
+  $("fixed").textContent = st.features.length ? usd(c.fixed) : "No estimate yet"; $("fixed").classList.toggle("empty",!st.features.length); document.querySelector(".hero").classList.toggle("none",!st.features.length);
   $("pricenote").textContent = st.features.length ? `Difficulty price ${usd(c.diff)}, rounded to the nearest $1,000` : "Add a BRD to see a price";
-  $("k-feat").textContent = st.features.length;
-  $("k-sp").textContent = c.sp;
+  $("k-feat").textContent = st.features.length||"–";
+  $("k-sp").textContent = c.sp||"–";
   $("k-wk").textContent = st.features.length ? `${Math.round(c.p50)}–${Math.round(c.p80)}` : "–";
   const mg = c.fixed ? (c.fixed-c.floor)/c.fixed : 0;
   $("k-mg").textContent = st.features.length ? Math.round(mg*100)+"%" : "–";
