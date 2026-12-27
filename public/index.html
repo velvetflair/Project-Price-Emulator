@@ -155,7 +155,7 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 <div class="kpi"><b id="k-feat">–</b><span>features</span></div>
 <div class="kpi"><b id="k-sp">–</b><span>story points</span></div>
 <div class="kpi"><b id="k-wk">–</b><span>weeks, likely to safe</span></div>
-<div class="kpi"><b id="k-mg">–</b><span>gross margin</span></div>
+<div class="kpi"><b id="k-mg">–</b><span>gross margin (on our estimated cost)</span></div>
 </div>
 </div>
 <div class="split" id="split" aria-hidden="true"></div>
@@ -237,7 +237,7 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 </div>
 <div class="res"><div class="price" id="sP">–</div><div class="eq" id="sEq"></div></div>
 <p class="sug" id="sSug"></p>
-<p class="cost" id="sCost"></p>
+<p class="cost" id="sCost" hidden></p>
 <div class="tgt"><label for="sTarget">Target price ($)</label><input type="number" id="sTarget" min="0" step="100" placeholder="Type a price"><button type="button" id="sFit">Fit hours per point</button><span id="sFitMsg" class="h"></span></div>
 <details class="rec" id="sRecBox"><summary>Why this differs from the Detailed view’s <b id="sDet">–</b></summary><ul class="rows" id="sRec"></ul></details>
 </div>
@@ -377,7 +377,7 @@ tr.feat.open td{background:var(--soft)}
 <h2 id="d-h">5. Delivery, cost and payments</h2>
 <p class="lead">Internal planning numbers. They protect our margin; they don’t set the client’s price.</p>
 <div class="two">
-<div class="card"><h3>Delivery and cost floor</h3><ul class="rows" id="drows"></ul></div>
+<div class="card"><h3>Delivery and internal cost</h3><p class="muted small" style="margin:4px 0 6px">Our cost is an internal estimate from the cost settings in Project parameters (oversight hours × internal cost per hour, plus AI compute, or cost per story point if set). The settings are starting values: replace them with your organization’s own figures before relying on it.</p><ul class="rows" id="drows"></ul></div>
 <div class="card"><h3>Payment milestones</h3><div id="mslist"></div></div>
 </div>
 <div class="two" style="margin-top:16px">
@@ -517,7 +517,7 @@ function render(){
   $("w3rows").innerHTML=[[`Upfront fee (${A.up}% of difficulty)`,usd(up)],[`${A.sh}% of revenue over ${A.mo} months`,usd(rev*(A.sh||0)/100)],["Revenue share if achieved (capped)",usd(share)],["Chance of success",Math.round(p*100)+"%"],["Rule 1: fee covers our costs",`<span class="${ok1?"pass":"fail"}">${ok1?"Pass":"Fail"}</span>`],["Rule 2: expected beats cost + margin",`<span class="${ok2?"pass":"fail"}">${ok2?"Pass":"Fail"}</span>`]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("");
 
   // delivery
-  $("drows").innerHTML=[["Build units (S × T)",f1(c.bu)],["Client approval waiting (included)",f1(c.waitw)+" weeks"],["Planned finish, P50",f1(c.p50)+" weeks"],["Date to promise, P80",f1(c.p80)+" weeks"],["Oversight hours",Math.round(c.oh).toLocaleString("en-US")],[A.cpp>0?`Cost floor (${usd(A.cpp)} per point + compute)`:"Cost floor (oversight + compute)",usd(c.floor)],["Lowest acceptable price (+"+A.margin+"%)",usd(c.floorM)],["Fixed price clears it?",`<span class="${c.fixed>=c.floorM?"pass":"fail"}">${c.fixed>=c.floorM?"Yes":"No"}</span>`]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("");
+  $("drows").innerHTML=[["Build units (S × T)",f1(c.bu)],["Client approval waiting (included)",f1(c.waitw)+" weeks"],["Planned finish, P50",f1(c.p50)+" weeks"],["Date to promise, P80",f1(c.p80)+" weeks"],["Oversight hours",Math.round(c.oh).toLocaleString("en-US")],[A.cpp>0?`Our estimated cost (${usd(A.cpp)} per point + compute)`:`Our estimated cost (${Math.round(c.oh).toLocaleString("en-US")} h × ${usd(A.costh)} + compute)`,usd(c.floor)],["Lowest price we’d accept (cost + "+A.margin+"% markup)",usd(c.floorM)],["Fixed price clears it?",`<span class="${c.fixed>=c.floorM?"pass":"fail"}">${c.fixed>=c.floorM?"Yes":"No"}</span>`]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("");
   const msIds=[...new Set([...st.ms.map(m=>m.id),...st.features.map(f=>f.ms)])];
   const msName=id=>(st.ms.find(m=>m.id===id)||{}).name||"";
   const tot=c.sumF||1;
