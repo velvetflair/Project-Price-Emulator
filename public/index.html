@@ -48,6 +48,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
 .drop.over,.drop:focus-visible{border-color:var(--acc);background:var(--soft);outline:none}
 .drop strong{display:block;font-size:17px}
+.clh{font-size:17px;margin:18px 0 0}
 textarea{width:100%;min-height:150px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;resize:vertical}
 label.f{display:block;font-weight:700;font-size:14px;margin-top:12px}
 input[type=text],input[type=password],input[type=number],select{width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
@@ -112,6 +113,14 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 </div>
 <input type="file" id="file" accept=".docx,.pdf,.xlsx,.xls,.xlsm,.csv,.md,.txt,.markdown,text/plain,text/csv" hidden>
 <textarea id="brd" placeholder="…or paste the requirements here" aria-label="BRD text"></textarea>
+<h3 class="clh">Scope clarifications <span class="muted small">(optional)</span></h3>
+<p class="muted small" style="margin:2px 0 8px">Question-and-answer documents, client decisions or change requests. Where they differ from the BRD, these win. Add several files: each is added below the last.</p>
+<div class="drop" id="drop2" tabindex="0" role="button" aria-label="Choose clarification files">
+<strong>Drop clarification files here, or click to choose</strong>
+<span class="muted small">Same file types as the BRD</span>
+</div>
+<input type="file" id="file2" multiple accept=".docx,.pdf,.xlsx,.xls,.xlsm,.csv,.md,.txt,.markdown,text/plain,text/csv" hidden>
+<textarea id="clar" placeholder="…or paste answers and decisions here" aria-label="Scope clarifications text"></textarea>
 <label class="f" for="pname">Project name</label>
 <input type="text" id="pname" placeholder="e.g. Customer portal">
 <label class="f" for="acode">Team access code</label>
@@ -610,6 +619,16 @@ async function readFile(file){
   }
   return await file.text();
 }
+async function takeClar(files){
+  for(const file of files){
+    try{
+      const text=(await readFile(file)).trim();
+      const cur=$("clar").value.trim();
+      $("clar").value=(cur?cur+"\n\n":"")+"## From "+file.name+"\n"+text;
+      setStatus(`Added ${file.name} to the clarifications: ${text.split(/\s+/).length.toLocaleString("en-US")} words.`);
+    }catch(e){ setStatus(`Couldn’t read ${file.name}. Try saving it as .docx or pasting the text.`,true); }
+  }
+}
 async function takeFile(file){
   try{
     const text=await readFile(file);
@@ -621,8 +640,8 @@ async function takeFile(file){
 function setStatus(t,err){ $("status").textContent=t; $("status").classList.toggle("err",!!err); }
 
 // ---- Claude ----
-const sampleApi={ json: async (brd)=>{
-  const r=await fetch("/api/estimate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brd,code:$("acode").value})});
+const sampleApi={ json: async (brd, clar="")=>{
+  const r=await fetch("/api/estimate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brd,clar,code:$("acode").value})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok) throw {code:d.code||"error",message:d.error||("HTTP "+r.status)};
   return d.result;
@@ -650,16 +669,17 @@ async function estimate(){
   const sample=await samplePromise;
   if(!sample){ setStatus("Claude isn’t available in this view. Open the page on claude.ai to estimate a new BRD.",true); return; }
   const MAX=90000, body=text.length>MAX?text.slice(0,MAX):text;
+  const clarAll=$("clar").value.trim(), clar=clarAll.slice(0,40000);
   busy=true; $("go").disabled=true; $("bar").style.display="block";
   setStatus("The AI is reading the BRD and scoring features. This usually takes one to three minutes.");
   try{
-    const d=await sample.json(body);
+    const d=await sample.json(body, clar);
     const c=clean(d||{});
     if(!c.features.length) throw {message:"no features"};
     snapshot();
     st.features=c.features; st.ms=c.ms; st.assume=c.assume; st.qs=c.qs; st.A.dep=c.dep; syncForm(); st.features=c.features; aiLevels();
     st.name=$("pname").value.trim()||c.name; if(!$("pname").value.trim()) $("pname").value=c.name;
-    st.source=`Scored by AI from the BRD on ${new Date().toLocaleDateString()}${text.length>MAX?" (first 90,000 characters only)":""}. Review the scores before quoting.`;
+    st.source=`Scored by AI from the BRD${clar?" and the scope clarifications":""} on ${new Date().toLocaleDateString()}${text.length>MAX?" (first 90,000 characters only)":""}${clarAll.length>40000?" (first 40,000 characters of clarifications only)":""}. Review the scores before quoting.`;
     openId=null; render();
     setStatus(`Done: ${c.features.length} features scored. Click any feature to adjust it.`);
     document.getElementById("f-h").scrollIntoView({behavior:"smooth"});
@@ -715,6 +735,12 @@ $("file").addEventListener("change",e=>{const f=e.target.files[0]; if(f) takeFil
 ["dragenter","dragover"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over");}));
 ["dragleave","drop"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.remove("over");}));
 $("drop").addEventListener("drop",e=>{const f=e.dataTransfer.files[0]; if(f) takeFile(f);});
+$("drop2").addEventListener("click",()=>$("file2").click());
+$("drop2").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file2").click();}});
+$("file2").addEventListener("change",e=>{const fs=[...e.target.files]; e.target.value=""; if(fs.length) takeClar(fs);});
+["dragenter","dragover"].forEach(t=>$("drop2").addEventListener(t,e=>{e.preventDefault();$("drop2").classList.add("over");}));
+["dragleave","drop"].forEach(t=>$("drop2").addEventListener(t,e=>{e.preventDefault();$("drop2").classList.remove("over");}));
+$("drop2").addEventListener("drop",e=>{const fs=[...e.dataTransfer.files]; if(fs.length) takeClar(fs);});
 $("go").addEventListener("click",estimate);
 
 $("pname").addEventListener("input",()=>{st.name=$("pname").value; $("projname").textContent=st.name||"Untitled project"; save();});

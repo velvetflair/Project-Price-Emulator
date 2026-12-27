@@ -6,7 +6,7 @@
 //   LLM_BASE_URL  optional, default https://openrouter.ai/api/v1
 //   ACCESS_CODE   optional but strongly recommended: a team password checked on every request
 // *Or set ANTHROPIC_API_KEY (and optionally ANTHROPIC_MODEL) to call Anthropic directly instead.
-const PROMPT = brd => `You are a senior software estimator. Break the business requirements document (BRD) below into deliverable features and score each one with this rubric. Do NOT estimate hours or prices; only scores.
+const PROMPT = (brd, clar = "") => `You are a senior software estimator. Break the business requirements document (BRD) below into deliverable features and score each one with this rubric. Do NOT estimate hours or prices; only scores.
 
 RULES
 - 15 to 60 features for a typical BRD. One feature = one coherent capability. Split anything bigger than 21 story points.
@@ -36,7 +36,16 @@ Reply with JSON only, no prose, exactly this shape:
 BRD (may be a document, or spreadsheet rows with cells separated by " | "):
 """
 ${brd}
-"""`;
+"""${clar ? `
+
+SCOPE CLARIFICATIONS (answers to scoping questions, client decisions, change requests). They override the BRD wherever the two differ:
+- Leave out anything they exclude, defer to a later phase or mark out of scope.
+- Add work they introduce, and use their answers when scoring (a defined rule or a single approver lowers ambiguity; an excluded integration lowers integration).
+- If an answer is marked proposed, recommended or awaiting approval, still use it, and list it under assumptions.
+- Cite their question or item ids (for example Q12) in ref and why.
+"""
+${clar}
+"""` : ""}`;
 
 const MAX_CHARS = 90000;
 
@@ -83,10 +92,11 @@ export default async function handler(req, res) {
   if (process.env.ACCESS_CODE && body.code !== process.env.ACCESS_CODE)
     return res.status(401).json({ error: "Wrong access code", code: "bad_code" });
   const brd = String(body.brd || "").slice(0, MAX_CHARS);
+  const clar = String(body.clar || "").slice(0, 40000);
   if (brd.split(/\s+/).length < 40) return res.status(400).json({ error: "BRD too short", code: "too_short" });
 
   try {
-    const text = useOpenAI ? await callOpenAICompatible(PROMPT(brd)) : await callAnthropic(PROMPT(brd));
+    const text = useOpenAI ? await callOpenAICompatible(PROMPT(brd, clar)) : await callAnthropic(PROMPT(brd, clar));
     const a = text.indexOf("{"), b = text.lastIndexOf("}");
     if (a < 0 || b < a) return res.status(502).json({ error: "No JSON in the answer", code: "bad_answer" });
     return res.status(200).json({ result: JSON.parse(text.slice(a, b + 1)) });
