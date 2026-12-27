@@ -196,6 +196,13 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 .eq{font-size:18px;color:#C9C9C0;font-variant-numeric:tabular-nums}
 .eq b{color:#FAFAF7}
 .sug{margin-top:14px;font-size:14px;color:#C9C9C0}
+.cost{margin:10px 0 0;font-size:14px;color:#C9C9C0}
+.cost b{color:#FAFAF7}.cost.low b.m{color:#FF8A80}.cost.ok b.m{color:#8FD19E}
+.tgt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;font-size:14px;color:#C9C9C0}
+.tgt label{font-weight:700;color:#FAFAF7}
+.tgt input{width:160px;background:#0A0A0A;border:1px solid #3A3A36;color:#FAFAF7;min-height:44px;border-radius:10px;padding:6px 10px;font-size:16px}
+.tgt button{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--hot);background:none;color:var(--hot);font-weight:700;cursor:pointer}
+.tgt input:focus-visible,.tgt button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .rec{margin-top:14px;border-top:1px solid #2A2A28;padding-top:12px;color:#C9C9C0;font-size:14px}
 .rec summary{cursor:pointer;font-weight:700;color:#FAFAF7;min-height:32px}
 .rec .rows li{border-color:#2A2A28}
@@ -209,7 +216,7 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 <div class="tiles">
 <div class="tl"><span class="L">S</span><span class="q">Size</span><span class="val" id="sS">–</span><span class="h">Story points the AI counted across <span id="sF">0</span> features</span></div>
 <div class="x">×</div>
-<div class="tl"><span class="L">T</span><label class="q" for="sT">How hard to build?</label><div class="chips" data-k="T"></div><input type="number" id="sT" min="1" max="3" step="0.05"><span class="h">1.0 simple · 2.5 very hard</span></div>
+<div class="tl"><span class="L">T</span><label class="q" for="sT">How hard to build?</label><div class="chips" data-k="T"></div><input type="number" id="sT" min="1" max="3" step="0.05"><span class="h">1.0 simple · 1.9 very hard (type up to 2.5)</span></div>
 <div class="x">×</div>
 <div class="tl"><span class="L">N</span><label class="q" for="sN">How much red tape?</label><div class="chips" data-k="N"></div><input type="number" id="sN" min="1" max="3" step="0.05"><span class="h">Approvals, unclear needs, rules</span></div>
 <div class="x">×</div>
@@ -221,6 +228,8 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 </div>
 <div class="res"><div class="price" id="sP">–</div><div class="eq" id="sEq"></div></div>
 <p class="sug" id="sSug"></p>
+<p class="cost" id="sCost"></p>
+<div class="tgt"><label for="sTarget">Target price ($)</label><input type="number" id="sTarget" min="0" step="100" placeholder="e.g. 13600"><button type="button" id="sFit">Fit hours per point</button><span id="sFitMsg" class="h"></span></div>
 <details class="rec" id="sRecBox"><summary>Why this differs from the Detailed view’s <b id="sDet">–</b></summary><ul class="rows" id="sRec"></ul></details>
 </div>
 </section>
@@ -252,7 +261,7 @@ body.simple .grid1{grid-template-columns:minmax(0,1fr)}
 </section>
 <section class="wrap sec det" aria-labelledby="p-h">
 <h2 id="p-h">2. Project parameters</h2>
-<p class="lead">Set everything for this project in one go, then press “Apply to all features”. Project-wide scores replace the per-feature score for that factor on every feature; leave a factor on “Per feature” to keep the AI’s scores.</p>
+<p class="lead">Set everything for this project in one go, then press “Apply to all features”. Cost and delivery values are starting points from our first calibration (loaded cost $15.18/h, one engineer at about 55 build units a week): replace them with figures from your own finished projects. Project-wide scores replace the per-feature score for that factor on every feature; leave a factor on “Per feature” to keep the AI’s scores.</p>
 <div class="card">
 <div class="pg" id="pform"></div>
 <div class="pbar">
@@ -384,8 +393,8 @@ const CHESS = [];
 const CHESS_MS = [["M1","Platform, accounts, security and admin"],["M2","Chess engine, live play, bots and board"],["M3","Chat and notifications"],["M4","History, ratings, leaderboards, tournaments and search"],["M5","Load testing, security audit, backups and launch"]];
 const DOC_MS = [["M1","Foundation, accounts, workspaces and roles"],["M2","Projects, workflow builder and AI-assisted creation"],["M3","Ingestion, AI processing, execution engine, review and delivery"],["M4","Marketplace, notifications, billing, credits and admin console"],["M5","Interface polish, end-to-end testing and launch"]];
 
-const DEF = {gain:500000,k:15,up:50,sh:10,mo:24,dep:3,rate:25,hpp:6,vOn:0,vk:0.5,gov:15,cpu:10,tMax:1.5,nMax:1.0,rc:0.4,rn:0.3,w_logic:20,w_int:25,w_data:15,w_nfr:20,w_ver:20,w_amb:25,w_stk:25,w_reg:25,w_vol:15,w_crd:10,bupw:10,pods:3,kappa:1.0,fixedw:5,buf:15,uf:0.35,ohpu:3.0,costh:40,margin:30,run:20,cap:2.5,pbase:0.95,pslope:0.30};
-const ALAB = {vOn:"Use value multiplier V (1 = on, 0 = off)",vk:"V uplift per impact point",rate:"Hourly rate ($)",hpp:"Hours per story point",gain:"Client first-year gain ($)",k:"Value share of gain (%)",up:"Upfront fee (% of difficulty)",sh:"Revenue share (%)",mo:"Revenue share period (months)",dep:"Client dependency (1–5)",U:"Price per unit, U ($)",gov:"Management and quality uplift (%)",cpu:"AI compute per build unit ($)",tMax:"T uplift at maximum",nMax:"N uplift at maximum",rc:"R weight: cost of failure",rn:"R weight: novelty",w_logic:"T weight: logic (%)",w_int:"T weight: integration (%)",w_data:"T weight: data (%)",w_nfr:"T weight: security and performance (%)",w_ver:"T weight: verification (%)",w_amb:"N weight: ambiguity (%)",w_stk:"N weight: stakeholders (%)",w_reg:"N weight: regulation (%)",w_vol:"N weight: change volatility (%)",w_crd:"N weight: coordination (%)",bupw:"Build units per pod per week",pods:"Delivery pods",kappa:"Red tape calendar stretch (κ)",fixedw:"Fixed phases (weeks)",buf:"P80 base buffer (%)",uf:"P80 uncertainty factor",ohpu:"Oversight hours per unit",costh:"Internal cost per hour ($)",margin:"Target margin over cost (%)",run:"Yearly run-and-improve fee (% of price)",cap:"Cap on result payments (× difficulty)",pbase:"Chance of success: base",pslope:"Chance of success: slope"};
+const DEF = {gain:500000,k:15,up:50,sh:10,mo:24,dep:3,rate:25,hpp:6,vOn:0,vk:0.5,gov:15,cpu:10,tMax:1.5,nMax:1.0,rc:0.4,rn:0.3,w_logic:20,w_int:25,w_data:15,w_nfr:20,w_ver:20,w_amb:25,w_stk:25,w_reg:25,w_vol:15,w_crd:10,bupw:55,pods:1,kappa:1.0,fixedw:1.3,buf:15,uf:0.35,ohpu:1.0,costh:15.18,margin:30,run:20,cap:2.5,pbase:0.95,pslope:0.30,cpp:0,waitd:3};
+const ALAB = {cpp:"Cost per story point ($, 0 = use hours)",waitd:"Client approval days per milestone",vOn:"Use value multiplier V (1 = on, 0 = off)",vk:"V uplift per impact point",rate:"Hourly rate ($)",hpp:"Hours per story point",gain:"Client first-year gain ($)",k:"Value share of gain (%)",up:"Upfront fee (% of difficulty)",sh:"Revenue share (%)",mo:"Revenue share period (months)",dep:"Client dependency (1–5)",U:"Price per unit, U ($)",gov:"Management and quality uplift (%)",cpu:"AI compute per build unit ($)",tMax:"T uplift at maximum",nMax:"N uplift at maximum",rc:"R weight: cost of failure",rn:"R weight: novelty",w_logic:"T weight: logic (%)",w_int:"T weight: integration (%)",w_data:"T weight: data (%)",w_nfr:"T weight: security and performance (%)",w_ver:"T weight: verification (%)",w_amb:"N weight: ambiguity (%)",w_stk:"N weight: stakeholders (%)",w_reg:"N weight: regulation (%)",w_vol:"N weight: change volatility (%)",w_crd:"N weight: coordination (%)",bupw:"Build units per pod per week",pods:"Delivery pods",kappa:"Red tape calendar stretch (κ)",fixedw:"Fixed phases (weeks)",buf:"P80 base buffer (%)",uf:"P80 uncertainty factor",ohpu:"Oversight hours per unit",costh:"Internal cost per hour ($)",margin:"Target margin over cost (%)",run:"Yearly run-and-improve fee (% of price)",cap:"Cap on result payments (× difficulty)",pbase:"Chance of success: base",pslope:"Chance of success: slope"};
 const TF = ["Logic and rules","Integration","Data","Security and performance","Ease of verification"];
 const NF = ["Unclear requirements","Stakeholders and approvals","Regulation","Change volatility","Coordination"];
 const FIB = [1,2,3,5,8,13,21];
@@ -393,25 +402,25 @@ const GROUPS = [
  ["Rate and uplifts",["rate","hpp","vOn","vk","gov","cpu","run","tMax","nMax","rc","rn"]],
  ["Technical weights",["w_logic","w_int","w_data","w_nfr","w_ver"],"t"],
  ["Red-tape weights",["w_amb","w_stk","w_reg","w_vol","w_crd"],"n"],
- ["Delivery and cost",["bupw","pods","kappa","fixedw","buf","uf","ohpu","costh","margin"]],
+ ["Delivery and cost",["bupw","pods","kappa","fixedw","waitd","buf","uf","ohpu","costh","cpp","margin"]],
  ["Value and results",["gain","k","up","sh","mo","dep","cap","pbase","pslope"]]];
 const OV0 = () => ({t:[0,0,0,0,0],n:[0,0,0,0,0],crit:0,nov:0,imp:0});
 const eff = f => { const o=st.ov; return {s:f.s, t:f.t.map((v,i)=>o.t[i]||v), n:f.n.map((v,i)=>o.n[i]||v), crit:o.crit||f.crit, nov:o.nov||f.nov, imp:o.imp||f.imp||1}; };
 
-const SDEF={T:1.4,N:1.3,R:1.2,rate:25,hpp:6,V:1};
+const SDEF={T:1.4,N:1.3,R:1.25,rate:25,hpp:6,V:1};
 const CQ={
  T:["Connects to outside systems: payments, banks, government services, the client’s old systems or other vendors","Handles money, personal or health data, or needs strong security","Has complex rules, calculations or workflows, or AI or real-time features (live chat, live games)","Must handle heavy traffic or large data, or move data over from an old system"],
  N:["More than two people on the client’s side approve decisions or deliverables","Requirements are vague or likely to change once work starts","The client keeps asking for more than the agreed scope, or compares us with a much bigger product","The client is in a regulated field (finance, health, government, data-protection audits)","We depend on the client’s other teams or vendors to deliver parts of it"],
  R:["A failure would directly cost the client money or customers","A failure would have legal, compliance or safety consequences","There is a hard launch date, or many users from day one","We have never built anything like this before"],
  V:["It directly earns or saves the client money","It is central to the client’s main product or promise to their customers","It gives them an edge few competitors have","The client can put a rough figure on the gain, well above our price"]};
-const CMAP={T:[1.0,1.4,1.9,1.9,2.5],N:[1.0,1.3,1.6,2.0,2.0,2.0],R:[1.0,1.2,1.45,1.7,1.7],V:[1.0,1.5,2.0,2.5,3.0]};
+const CMAP={T:[1.0,1.2,1.4,1.6,1.9],N:[1.0,1.15,1.3,1.5,1.7,2.0],R:[1.0,1.1,1.25,1.45,1.7],V:[1.0,1.5,2.0,2.5,3.0]};
 const CTITLE={T:"T · How hard to build?",N:"N · How much red tape?",R:"R · What if it fails?",V:"V · How valuable to the client?"};
 const ck0=()=>Object.fromEntries(Object.keys(CQ).map(k=>[k,CQ[k].map(()=>false)])), ev0=()=>Object.fromEntries(Object.keys(CQ).map(k=>[k,CQ[k].map(()=>"")]));
 const lvlName=(k,v)=>((LEVELS_ALL[k]||[]).find(([l,x])=>Math.abs(x-v)<1e-9)||[""])[0];
 const SIN=[["T","sT"],["N","sN"],["R","sR"],["rate","sRate"],["hpp","sHpp"],["V","sV"]];
-const LEVELS_ALL={T:[["Simple",1.0],["Moderate",1.4],["Hard",1.9],["Very hard",2.5]],N:[["Low",1.0],["Some",1.3],["High",1.6],["Very high",2.0]],R:[["Low",1.0],["Medium",1.2],["High",1.45],["Critical",1.7]],V:[["Routine",1.0],["Useful",1.5],["Important",2.0],["Core",2.5],["Game-changer",3.0]]};
-const LEVELS={V:[["Routine",1.0],["Useful",1.5],["Important",2.0],["Core",2.5],["Game-changer",3.0]],T:[["Simple",1.0],["Moderate",1.4],["Hard",1.9],["Very hard",2.5]],N:[["Low",1.0],["Some",1.3],["High",1.6],["Very high",2.0]],R:[["Low",1.0],["Medium",1.2],["High",1.45],["Critical",1.7]]};
-let st = {rateShared:1,name:"",source:"",features:[],ms:[],assume:[],qs:[],A:{...DEF},ov:OV0(),simple:{...SDEF,chk:ck0(),ev:ev0()},mode:"simple"};
+const LEVELS_ALL={T:[["Simple",1.0],["Light",1.2],["Moderate",1.4],["Hard",1.6],["Very hard",1.9]],N:[["Low",1.0],["Some",1.15],["Moderate",1.3],["High",1.5],["Very high",1.7],["Extreme",2.0]],R:[["Low",1.0],["Some",1.1],["Medium",1.25],["High",1.45],["Critical",1.7]],V:[["Routine",1.0],["Useful",1.5],["Important",2.0],["Core",2.5],["Game-changer",3.0]]};
+const LEVELS={V:[["Routine",1.0],["Useful",1.5],["Important",2.0],["Core",2.5],["Game-changer",3.0]],T:[["Simple",1.0],["Light",1.2],["Moderate",1.4],["Hard",1.6],["Very hard",1.9]],N:[["Low",1.0],["Some",1.15],["Moderate",1.3],["High",1.5],["Very high",1.7],["Extreme",2.0]],R:[["Low",1.0],["Some",1.1],["Medium",1.25],["High",1.45],["Critical",1.7]]};
+let st = {calV:2,rateShared:1,name:"",source:"",features:[],ms:[],assume:[],qs:[],A:{...DEF},ov:OV0(),simple:{...SDEF,chk:ck0(),ev:ev0()},mode:"simple"};
 let hist = [], openId = null;
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -436,12 +445,13 @@ function calc(){
   const sum=k=>rows.reduce((s,r)=>s+r[k],0);
   const sumF=sum("price"), gov=sumF*A.gov/100, comp=sum("comp"), diff=sumF+gov+comp, fixed=Math.round(diff/1000)*1000;
   const bu=sum("bu"), cap=A.bupw*A.pods, nbar=avg(rows.map(r=>r.ns));
-  const p50=(cap?bu/cap:0)*(1+A.kappa*nbar)+A.fixedw;
+  const msN=Math.max(1,new Set(st.features.map(f=>f.ms)).size), waitw=(A.waitd||0)*msN/5;
+  const p50=(cap?bu/cap:0)*(1+A.kappa*nbar)+A.fixedw+waitw;
   const E=st.features.map(eff), ubar=avg([nz(avg(E.map(f=>f.n[0]))||1), nz(avg(E.map(f=>f.nov))||1)]);
   const p80=p50*(1+A.buf/100+A.uf*ubar);
-  const oh=sum("oh"), floor=comp+oh*A.costh, floorM=floor*(1+A.margin/100);
   const sp=st.features.reduce((s,f)=>s+f.s,0);
-  return {rows,sumF,gov,comp,diff,fixed,bu,p50,p80,oh,floor,floorM,sp,rau:sum("rau"),ubar};
+  const oh=sum("oh"), floor=A.cpp>0?comp+sp*A.cpp:comp+oh*A.costh, floorM=floor*(1+A.margin/100);
+  return {rows,sumF,gov,comp,diff,fixed,bu,p50,p80,oh,floor,floorM,sp,rau:sum("rau"),ubar,waitw};
 }
 
 function render(){
@@ -498,7 +508,7 @@ function render(){
   $("w3rows").innerHTML=[[`Upfront fee (${A.up}% of difficulty)`,usd(up)],[`${A.sh}% of revenue over ${A.mo} months`,usd(rev*(A.sh||0)/100)],["Revenue share if achieved (capped)",usd(share)],["Chance of success",Math.round(p*100)+"%"],["Rule 1: fee covers our costs",`<span class="${ok1?"pass":"fail"}">${ok1?"Pass":"Fail"}</span>`],["Rule 2: expected beats cost + margin",`<span class="${ok2?"pass":"fail"}">${ok2?"Pass":"Fail"}</span>`]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("");
 
   // delivery
-  $("drows").innerHTML=[["Build units (S × T)",f1(c.bu)],["Planned finish, P50",f1(c.p50)+" weeks"],["Date to promise, P80",f1(c.p80)+" weeks"],["Oversight hours",Math.round(c.oh).toLocaleString("en-US")],["Cost floor (oversight + compute)",usd(c.floor)],["Lowest acceptable price (+"+A.margin+"%)",usd(c.floorM)],["Fixed price clears it?",`<span class="${c.fixed>=c.floorM?"pass":"fail"}">${c.fixed>=c.floorM?"Yes":"No"}</span>`]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("");
+  $("drows").innerHTML=[["Build units (S × T)",f1(c.bu)],["Client approval waiting (included)",f1(c.waitw)+" weeks"],["Planned finish, P50",f1(c.p50)+" weeks"],["Date to promise, P80",f1(c.p80)+" weeks"],["Oversight hours",Math.round(c.oh).toLocaleString("en-US")],[A.cpp>0?`Cost floor (${usd(A.cpp)} per point + compute)`:"Cost floor (oversight + compute)",usd(c.floor)],["Lowest acceptable price (+"+A.margin+"%)",usd(c.floorM)],["Fixed price clears it?",`<span class="${c.fixed>=c.floorM?"pass":"fail"}">${c.fixed>=c.floorM?"Yes":"No"}</span>`]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("");
   const msIds=[...new Set([...st.ms.map(m=>m.id),...st.features.map(f=>f.ms)])];
   const msName=id=>(st.ms.find(m=>m.id===id)||{}).name||"";
   const tot=c.sumF||1;
@@ -519,6 +529,11 @@ function renderChecklist(){
 <div class="cres">${n} yes → <b>${lvlName(k,v)} ${f2(v)}</b>${same?" · in use":` · you set ${f2(S[k])}<button type="button" data-use="${k}">Use ${f2(v)}</button>`}</div></fieldset>`;}).join("");
   if(focus&&$(focus)){ const el=$(focus); el.focus(); if(el.type==="text"){const l=el.value.length; el.setSelectionRange(l,l);} }
 }
+function aiLevels(){
+  const sp=st.features.reduce((a,f)=>a+f.s,0); if(!sp) return;
+  const A0={...DEF,...st.A,vOn:0}, rows=st.features.map(f=>({f,...calcF(f,A0)})), w=k=>+(rows.reduce((a,r)=>a+r[k]*r.f.s,0)/sp).toFixed(2);
+  Object.assign(st.simple,{T:w("T"),N:w("N"),R:w("R"),V:1,chk:ck0(),ev:ev0()});
+}
 function renderSimple(){
   renderChecklist();
   const S=st.simple, sp=st.features.reduce((a,f)=>a+f.s,0), m=S.T*S.N*S.R*S.rate*S.hpp*S.V;
@@ -534,6 +549,11 @@ function renderSimple(){
     $("sSug").innerHTML=`The AI’s reading of this BRD: T ${f2(sug.T)} · N ${f2(sug.N)} · R ${f2(sug.R)}${sug.V?` · V ${f2(sug.V)}`:""}<button type="button" id="sUse">Use these</button>`;
     $("sUse").onclick=()=>{Object.assign(st.simple,sug); render();};
   } else $("sSug").textContent="";
+  if(sp){
+    const cc=calc(), sP=sp*m, mg=sP?(sP-cc.floor)/sP:0, okp=sP>=cc.floorM;
+    $("sCost").className="cost "+(okp?"ok":"low");
+    $("sCost").innerHTML=`Our cost ≈ <b>${usd(cc.floor)}</b> · margin <b class="m">${Math.round(mg*100)}%</b> · ${okp?"clears":"<b class=\"m\">below</b>"} our lowest acceptable price of <b>${usd(cc.floorM)}</b>`;
+  } else $("sCost").textContent="";
   if(sp){
     const c=calc(), A=st.A, U=A.rate*A.hpp, simpleP=sp*m;
     const noV=c.rows.reduce((a,r)=>a+r.rau*U,0);
@@ -556,7 +576,7 @@ function setMode(m){
 }
 
 function save(){ try{ localStorage.setItem("brdsim.v1", JSON.stringify({st})); }catch(e){} }
-function load(){ try{ const d=JSON.parse(localStorage.getItem("brdsim.v1")); if(d&&d.st&&d.st.features){ st={...st,...d.st,A:(({U,...x})=>({...DEF,...x}))(d.st.A||{}),ov:{...OV0(),...(d.st.ov||{})},simple:(({U,...x})=>({...SDEF,chk:ck0(),ev:ev0(),...x}))(d.st.simple||{}),mode:d.st.mode||"simple"}; if(!d.st.rateShared&&d.st.simple&&d.st.simple.rate!=null){st.A.rate=+d.st.simple.rate||st.A.rate; st.A.hpp=+d.st.simple.hpp||st.A.hpp;} st.rateShared=1; (d.inputs||[]).forEach(([i,v])=>{const x=parseFloat(v); if(i in DEF&&Number.isFinite(x)) st.A[i]=x;}); return true; } }catch(e){} return false; }
+function load(){ try{ const d=JSON.parse(localStorage.getItem("brdsim.v1")); if(d&&d.st&&d.st.features){ st={...st,...d.st,A:(({U,...x})=>({...DEF,...x}))(d.st.A||{}),ov:{...OV0(),...(d.st.ov||{})},simple:(({U,...x})=>({...SDEF,chk:ck0(),ev:ev0(),...x}))(d.st.simple||{}),mode:d.st.mode||"simple"}; if(!d.st.rateShared&&d.st.simple&&d.st.simple.rate!=null){st.A.rate=+d.st.simple.rate||st.A.rate; st.A.hpp=+d.st.simple.hpp||st.A.hpp;} if(!d.st.calV){ [["costh",40,15.18],["ohpu",3,1],["pods",3,1],["bupw",10,55],["fixedw",5,1.3]].forEach(([k,o,n])=>{ if(+st.A[k]===o) st.A[k]=n; }); } st.calV=2; st.rateShared=1; (d.inputs||[]).forEach(([i,v])=>{const x=parseFloat(v); if(i in DEF&&Number.isFinite(x)) st.A[i]=x;}); return true; } }catch(e){} return false; }
 function snapshot(){ hist.push(JSON.stringify(st.features)); if(hist.length>50) hist.shift(); }
 
 function loadChess(){}
@@ -637,7 +657,7 @@ async function estimate(){
     const c=clean(d||{});
     if(!c.features.length) throw {message:"no features"};
     snapshot();
-    st.features=c.features; st.ms=c.ms; st.assume=c.assume; st.qs=c.qs; st.A.dep=c.dep; syncForm();
+    st.features=c.features; st.ms=c.ms; st.assume=c.assume; st.qs=c.qs; st.A.dep=c.dep; syncForm(); st.features=c.features; aiLevels();
     st.name=$("pname").value.trim()||c.name; if(!$("pname").value.trim()) $("pname").value=c.name;
     st.source=`Scored by AI from the BRD on ${new Date().toLocaleDateString()}${text.length>MAX?" (first 90,000 characters only)":""}. Review the scores before quoting.`;
     openId=null; render();
@@ -800,6 +820,12 @@ document.querySelector(".simp").addEventListener("click",e=>{const b=e.target.cl
 SIN.forEach(([k,id])=>$(id).addEventListener("input",()=>{const v=parseFloat($(id).value); if(Number.isFinite(v)&&v>=0){ if(k==="rate"||k==="hpp"){st.A[k]=v; $("p-"+k).value=v; render();} else {st.simple[k]=v; renderSimple(); save();} }}));
 $("sBody").addEventListener("change",e=>{const id=e.target.dataset.sid; const f=st.features.find(x=>x.id===id); if(f){snapshot(); f.s=+e.target.value; render();}});
 $("sCopy").addEventListener("click",async()=>{const S=st.simple,m=S.T*S.N*S.R*S.rate*S.hpp*S.V;const t=[["ID","Feature","Milestone","Story points","Price"].join("\t"),...st.features.map(f=>[f.id,f.name,f.ms,f.s,Math.round(f.s*m)].join("\t")),"",["Total","","",st.features.reduce((a,f)=>a+f.s,0),Math.round(st.features.reduce((a,f)=>a+f.s,0)*m)].join("\t"),`T ${S.T} × N ${S.N} × R ${S.R} × U (${S.hpp} h × $${S.rate}) × V ${S.V}`,"",...Object.keys(CQ).flatMap(k=>CQ[k].map((q,i)=>S.chk&&S.chk[k][i]?`${k}\t${q}\t${S.ev[k][i]||""}`:null).filter(Boolean))].join("\n");try{await navigator.clipboard.writeText(t);setStatus("Table copied. Paste it into a spreadsheet.");}catch(e){setStatus("Copy was blocked by the browser.",true);}});
+$("sFit").addEventListener("click",()=>{
+  const t=parseFloat($("sTarget").value), S=st.simple, sp=st.features.reduce((a,f)=>a+f.s,0), per=sp*S.T*S.N*S.R*S.V*st.A.rate;
+  if(!(t>0)||!per){ $("sFitMsg").textContent=sp?"Type a target price first.":"Estimate a BRD first."; return; }
+  const h=Math.round(t/per*100)/100; st.A.hpp=h; $("p-hpp").value=h; render();
+  $("sFitMsg").textContent=`Hours per story point set to ${h} (shared with the Detailed view).`;
+});
 $("tab-simple").addEventListener("click",()=>setMode("simple"));
 $("tab-detailed").addEventListener("click",()=>setMode("detailed"));
 addEventListener("hashchange",()=>{const h=location.hash.slice(1); if(h==="simple"||h==="detailed") setMode(h);});
